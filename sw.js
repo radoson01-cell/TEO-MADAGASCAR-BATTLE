@@ -1,4 +1,4 @@
-const CACHE_NAME = "teo-game-v1";
+const CACHE_NAME = "teo-game-v2";
 const GAME_FILES = ["./", "./index.html"];
 
 self.addEventListener("install", event => {
@@ -7,19 +7,24 @@ self.addEventListener("install", event => {
       cache.addAll(GAME_FILES)
     )
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
-            .map(key => caches.delete(key))
+        keys
+          .filter(key => key.startsWith("teo-game-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
+});
+
+self.addEventListener("message", event => {
+  if (event.data === "MISE_A_JOUR") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", event => {
@@ -29,33 +34,29 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put("./index.html", copy)
-          );
-          return response;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
-  } else {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
+
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(event.request, copy);
+          });
+        }
+
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+
         if (cached) return cached;
 
-        return fetch(event.request).then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put(event.request, copy)
-            );
-          }
-          return response;
-        });
+        if (event.request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+
+        return Response.error();
       })
-    );
-  }
+  );
 });

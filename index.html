@@ -1,4 +1,4 @@
-<!DOCTYPE html>  <html lang="mg">  
+<!DOCTYPE html>  < lang="mg">  
 <head>  
 <meta charset="UTF-8">  
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">  
@@ -169,7 +169,7 @@ overflow:hidden;
 </style>
 
 </head>  
-<body>  
+<>  
 <div id="lobby" class="screen">  
  <div id="lobbyArena"></div>  
  <div id="portalGlow"></div>  
@@ -1493,15 +1493,69 @@ function presetHUD(n){resetHUD();message("HUD "+n+" DOIGERS")}
   
 window.addEventListener("resize",()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});  
 window.addEventListener("DOMContentLoaded",()=>{resetJoy();init()});  
-</script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("TEO Offline ready!"))
-      .catch(error => console.log(error));
-  });
+</script> <style>
+#teo-update {
+  display: none;
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999999;
+  padding: 15px 25px;
+  border: 2px solid gold;
+  border-radius: 15px;
+  background: #101820;
+  color: gold;
+  font-weight: bold;
+  font-size: 16px;
 }
-</>
-</body>
-</html> </body>  
+</style>
+
+<button id="teo-update">MISE À JOUR</button>
+
+<script>
+if ("serviceWorker" in navigator) {
+  let registration;
+  const button = document.getElementById("teo-update");
+
+  navigator.serviceWorker.register("./sw.js")
+    .then(reg => {
+      registration = reg;
+      registration.update();
+
+      function checkUpdate() {
+        if (registration.waiting) {
+          button.style.display = "block";
+        }
+      }
+
+      checkUpdate();
+
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+
+        worker.addEventListener("statechange", () => {
+          if (
+            worker.state === "installed" &&
+            navigator.serviceWorker.controller
+          ) {
+            button.style.display = "block";
+          }
+        });
+      });
+
+      button.addEventListener("click", () => {
+        if (registration.waiting) {
+          registration.waiting.postMessage("MISE_A_JOUR");
+        }
+      });
+
+      navigator.serviceWorker.addEventListener(
+        "controllerchange", () => {
+          window.location.reload();
+        }
+      );
+    });
+}
+</script> </body>  
 </html>  
