@@ -1493,5 +1493,15 @@ function presetHUD(n){resetHUD();message("HUD "+n+" DOIGERS")}
   
 window.addEventListener("resize",()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});  
 window.addEventListener("DOMContentLoaded",()=>{resetJoy();init()});  
-</script>  </body>  
+</script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("TEO Offline ready!"))
+      .catch(error => console.log(error));
+  });
+}
+</>
+</body>
+</html> </body>  
 </html>  
